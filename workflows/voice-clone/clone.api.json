@@ -1,0 +1,70 @@
+{
+ "1": {
+  "class_type": "LoadAudio",
+  "inputs": {
+   "audio": "ref.mp3"
+  },
+  "_meta": {
+   "title": "Reference Voice"
+  }
+ },
+ "2": {
+  "class_type": "AILab_Qwen3TTSWhisperSTT",
+  "inputs": {
+   "audio": [
+    "1",
+    0
+   ],
+   "model_size": "large-v3-turbo",
+   "language": "auto",
+   "unload_models": true
+  },
+  "_meta": {
+   "title": "Transcribe Reference"
+  }
+ },
+ "3": {
+  "class_type": "AILab_Qwen3TTSVoiceClone_Advanced",
+  "inputs": {
+   "target_text": "Ol\u00e1! Essa \u00e9 a minha voz clonada, rodando tudo localmente.",
+   "model_size": "1.7B",
+   "device": "auto",
+   "precision": "bf16",
+   "language": "Portuguese",
+   "reference_audio": [
+    "1",
+    0
+   ],
+   "reference_text": [
+    "2",
+    0
+   ],
+   "x_vector_only": false,
+   "max_new_tokens": 2048,
+   "do_sample": true,
+   "top_p": 0.9,
+   "top_k": 50,
+   "temperature": 0.9,
+   "repetition_penalty": 1.05,
+   "attention": "auto",
+   "unload_models": true,
+   "seed": 42
+  },
+  "_meta": {
+   "title": "Clone"
+  }
+ },
+ "4": {
+  "class_type": "SaveAudio",
+  "inputs": {
+   "audio": [
+    "3",
+    0
+   ],
+   "filename_prefix": "audio/voice_clone"
+  },
+  "_meta": {
+   "title": "Save"
+  }
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "1": {
+  "class_type": "Drama3Loader",
+  "inputs": {
+   "model_name": "drama3_int8experts_bf16.safetensors",
+   "experts": "in RAM",
+   "expert_cache_gb": 0.0,
+   "second_gpu": "none",
+   "split_layer": 0
+  }
+ },
+ "2": {
+  "class_type": "Drama3CodecLoader",
+  "inputs": {
+   "codec_name": "drama3_codec.safetensors"
+  }
+ },
+ "3": {
+  "class_type": "Drama3Generate",
+  "inputs": {
+   "model": [
+    "1",
+    0
+   ],
+   "text": "[sighs] I told you this would happen. [laughs] But fine.",
+   "seed": 0,
+   "temperature": 1.0,
+   "top_p": 0.9,
+   "top_k": 0,
+   "max_frames": 600,
+   "split_long_text": true,
+   "speakers": "one take per line",
+   "voices.voice0": [
+    "9",
+    0
+   ]
+  }
+ },
+ "4": {
+  "class_type": "Drama3Decode",
+  "inputs": {
+   "codec": [
+    "2",
+    0
+   ],
+   "codes": [
+    "3",
+    0
+   ],
+   "shorten_long_pauses": true
+  }
+ },
+ "5": {
+  "class_type": "SaveAudio",
+  "inputs": {
+   "audio": [
+    "4",
+    0
+   ],
+   "filename_prefix": "audio/drama3"
+  }
+ },
+ "6": {
+  "class_type": "LoadAudio",
+  "inputs": {
+   "audio": "sample.wav"
+  }
+ },
+ "9": {
+  "class_type": "Drama3EncodeVoice",
+  "inputs": {
+   "codec": [
+    "2",
+    0
+   ],
+   "audio": [
+    "6",
+    0
+   ],
+   "transcript": "Exact words spoken in the sample."
+  }
+ }
+}

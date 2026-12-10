@@ -1,0 +1,436 @@
+{
+ "2": {
+  "class_type": "LoadBackgroundRemovalModel",
+  "inputs": {
+   "bg_removal_name": "birefnet.safetensors"
+  },
+  "_meta": {
+   "title": "BG Model"
+  }
+ },
+ "3": {
+  "class_type": "RemoveBackground",
+  "inputs": {
+   "bg_removal_model": [
+    "2",
+    0
+   ],
+   "image": [
+    "29",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Remove Background"
+  }
+ },
+ "4": {
+  "class_type": "TripoSplatPreprocessImage",
+  "inputs": {
+   "image": [
+    "29",
+    0
+   ],
+   "mask": [
+    "3",
+    0
+   ],
+   "erode_radius": 1,
+   "size": 1536
+  },
+  "_meta": {
+   "title": "Preprocess"
+  }
+ },
+ "5": {
+  "class_type": "CLIPVisionLoader",
+  "inputs": {
+   "clip_name": "dino_v3_vit_h.safetensors"
+  },
+  "_meta": {
+   "title": "DINOv3"
+  }
+ },
+ "6": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "flux2-vae.safetensors"
+  },
+  "_meta": {
+   "title": "Flux2 VAE"
+  }
+ },
+ "7": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "triposplat_vae_decoder_fp16.safetensors"
+  },
+  "_meta": {
+   "title": "TripoSplat VAE"
+  }
+ },
+ "8": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "triposplat_fp16.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "TripoSplat Model"
+  }
+ },
+ "9": {
+  "class_type": "TripoSplatConditioning",
+  "inputs": {
+   "clip_vision": [
+    "5",
+    0
+   ],
+   "vae": [
+    "6",
+    0
+   ],
+   "image": [
+    "4",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Conditioning"
+  }
+ },
+ "10": {
+  "class_type": "KSampler",
+  "inputs": {
+   "seed": 368453708931934,
+   "steps": 20,
+   "cfg": 3.0,
+   "sampler_name": "dpmpp_2m",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "model": [
+    "8",
+    0
+   ],
+   "positive": [
+    "9",
+    0
+   ],
+   "negative": [
+    "9",
+    1
+   ],
+   "latent_image": [
+    "9",
+    2
+   ]
+  },
+  "_meta": {
+   "title": "Sampler"
+  }
+ },
+ "11": {
+  "class_type": "VAEDecodeTripoSplat",
+  "inputs": {
+   "num_gaussians": 262144,
+   "seed": 790219963981395,
+   "samples": [
+    "10",
+    0
+   ],
+   "vae": [
+    "7",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Decode Splat"
+  }
+ },
+ "12": {
+  "class_type": "SplatToFile3D",
+  "inputs": {
+   "format": "ply",
+   "splat": [
+    "11",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Splat Format"
+  }
+ },
+ "13": {
+  "class_type": "SaveGLB",
+  "inputs": {
+   "filename_prefix": "3d/TripoSplat_splat",
+   "mesh": [
+    "12",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Save Splat"
+  }
+ },
+ "14": {
+  "class_type": "SplatToMesh",
+  "inputs": {
+   "resolution": 512,
+   "kernel": 5,
+   "smooth": 0,
+   "level": 0.6,
+   "min_component": 500,
+   "min_opacity": 0.02,
+   "color_sharpen": 2.0,
+   "splat": [
+    "11",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Mesh"
+  }
+ },
+ "15": {
+  "class_type": "SaveGLB",
+  "inputs": {
+   "filename_prefix": "3d/TripoSplat_mesh",
+   "mesh": [
+    "14",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Save Mesh"
+  }
+ },
+ "16": {
+  "class_type": "CreateCameraInfo",
+  "inputs": {
+   "mode": "orbit",
+   "mode.yaw": 35.0,
+   "mode.pitch": 30.0,
+   "mode.distance": 2.5,
+   "target_x": 0.0,
+   "target_y": 0.0,
+   "target_z": 0.0,
+   "roll": 0.0,
+   "fov": 35.0,
+   "zoom": 1.0,
+   "camera_type": "perspective"
+  },
+  "_meta": {
+   "title": "Camera"
+  }
+ },
+ "17": {
+  "class_type": "RenderSplat",
+  "inputs": {
+   "width": 512,
+   "height": 512,
+   "frames": 48,
+   "splat_scale": 1.0,
+   "sharpen": 2.0,
+   "headlight_shading": 0.0,
+   "opacity_threshold": 0.0,
+   "render_style": "color",
+   "background": "#848484",
+   "splat": [
+    "11",
+    0
+   ],
+   "camera_info": [
+    "16",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Render"
+  }
+ },
+ "18": {
+  "class_type": "CreateVideo",
+  "inputs": {
+   "fps": 24.0,
+   "bit_depth": 8,
+   "color_space": "sRGB",
+   "codec": "none",
+   "images": [
+    "17",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Turntable Video"
+  }
+ },
+ "19": {
+  "class_type": "SaveVideo",
+  "inputs": {
+   "filename_prefix": "video/TripoSplat_turntable",
+   "format": "mp4",
+   "format.codec": "h264",
+   "codec": "auto",
+   "video": [
+    "18",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Save Turntable"
+  }
+ },
+ "20": {
+  "class_type": "StringConcatenate",
+  "inputs": {
+   "string_a": "a red fox sitting",
+   "string_b": "scan reference photo. Soft even ambient studio lighting, flat uniform illumination from all directions, no harsh shadows, neutral white balance. Every surface matte and non-reflective with rich fine texture and visible surface detail. Entire frame in sharp focus from front to back, deep depth of field, crisp edges everywhere. Rectilinear lens, no distortion, balanced exposure with detail held in both highlights and shadows. Clean plain neutral grey background, subject fully visible and isolated, eye-level documentary framing.",
+   "delimiter": ", "
+  },
+  "_meta": {
+   "title": "Prompt"
+  }
+ },
+ "21": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_4b.safetensors",
+   "type": "lumina2",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Z-Image Text Encoder"
+  }
+ },
+ "22": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": [
+    "20",
+    0
+   ],
+   "clip": [
+    "21",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Encode Prompt"
+  }
+ },
+ "23": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "22",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Zero Negative"
+  }
+ },
+ "24": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "z_image_turbo_bf16.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Z-Image Model"
+  }
+ },
+ "25": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "shift": 3.0,
+   "model": [
+    "24",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Z-Image Shift"
+  }
+ },
+ "26": {
+  "class_type": "EmptySD3LatentImage",
+  "inputs": {
+   "width": 512,
+   "height": 1024,
+   "batch_size": 1
+  },
+  "_meta": {
+   "title": "Image Size"
+  }
+ },
+ "27": {
+  "class_type": "KSampler",
+  "inputs": {
+   "seed": 874038970980743,
+   "steps": 8,
+   "cfg": 1.0,
+   "sampler_name": "res_multistep",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "model": [
+    "25",
+    0
+   ],
+   "positive": [
+    "22",
+    0
+   ],
+   "negative": [
+    "23",
+    0
+   ],
+   "latent_image": [
+    "26",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Image Sampler"
+  }
+ },
+ "28": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "ae.safetensors"
+  },
+  "_meta": {
+   "title": "Z-Image VAE"
+  }
+ },
+ "29": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "27",
+    0
+   ],
+   "vae": [
+    "28",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Decode Image"
+  }
+ },
+ "30": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "29",
+    0
+   ],
+   "filename_prefix": "3d/TripoSplat_source"
+  },
+  "_meta": {
+   "title": "Save Source Image"
+  }
+ }
+}

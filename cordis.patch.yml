@@ -1,0 +1,4 @@
+# dsh-generative bundle patch: mount the host half (routes under /generative).
+- insert:
+    - id: generative
+      name: '@local/dsh-generative'

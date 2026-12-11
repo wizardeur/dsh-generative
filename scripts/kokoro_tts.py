@@ -1,7 +1,11 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.10,<3.14"
-# dependencies = ["kokoro-onnx>=0.4", "soundfile"]
+# dependencies = ["kokoro-onnx==0.6.1", "soundfile==0.14.0"]
+# #
+# # This fork pins the two dependencies and commits their full lock next to this file
+# # (kokoro_tts.py.lock, made with `uv lock --script`); the plugin runs with --frozen.
+# # After changing a dependency here, run that command again.
 # ///
 """Local Kokoro-82M TTS (ONNX, CPU) -> WAV files. No server, no network after first run.
 
@@ -18,6 +22,7 @@ Voice prefix = language: a=US English, b=UK English, p=pt-BR, e=Spanish, f=Frenc
 i=Italian, h=Hindi, j=Japanese, z=Mandarin. Default voice: af_heart.
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import urllib.request
@@ -28,6 +33,12 @@ from kokoro_onnx import Kokoro
 CACHE = pathlib.Path.home() / ".cache" / "kokoro-onnx"
 BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 FILES = ["kokoro-v1.0.onnx", "voices-v1.0.bin"]
+# sha256 of the two files, read from the release on 2026-12-11. A download that does not
+# match is deleted and reported, never used.
+SHA256 = {
+    "kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+}
 LANG = {"a": "en-us", "b": "en-gb", "p": "pt-br", "e": "es", "f": "fr-fr",
         "i": "it", "h": "hi", "j": "ja", "z": "cmn"}
 
@@ -41,6 +52,10 @@ def ensure_models() -> list[pathlib.Path]:
             print(f"downloading {name} (one-time) ...", flush=True)
             tmp = p.with_suffix(".part")
             urllib.request.urlretrieve(BASE + name, tmp)
+            digest = hashlib.sha256(tmp.read_bytes()).hexdigest()
+            if digest != SHA256[name]:
+                tmp.unlink(missing_ok=True)
+                raise SystemExit(f"{name}: sha256 mismatch, expected {SHA256[name]}, got {digest}")
             tmp.rename(p)
         paths.append(p)
     return paths

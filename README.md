@@ -1,5 +1,28 @@
 # dsh-generative
 
+## This fork: @nerve/dsh-generative
+
+A fork of [Aletech-Solutions/dsh-generative](https://github.com/Aletech-Solutions/dsh-generative)
+(MIT) at commit `5f10c62`, published to our private registry as
+`@nerve/dsh-generative` for the dsh harness version we run. What differs
+from upstream:
+
+- The package name: `@nerve/dsh-generative` in `package.json`, in the bundle
+  patch and as the client module id.
+- The host half reads the trusted hosts when a request is served, from
+  `ctx.get('webStartup')` (the service name since dsh 0.2.3; the older
+  `webRuntime` is the fallback). Upstream read `webRuntime` once when the
+  plugin applies; behind a reverse proxy that preserves `Host`, every request
+  then answered 403.
+- `dsh.compatibility.dsh` is `0.2.3-alpha.3`.
+- `tests/test-host.mjs` covers the request fence on a fake context (`npm test`),
+  and `tools/publish-verdaccio.sh` publishes with pack proofs.
+
+Everything else is upstream's code, so upstream fixes merge as usual. In the
+dsh-nerve profile the package is pinned in `infra/deploy-app.sh` and mounted
+from the registry, not linked from a directory.
+
+
 A generative studio page for the [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) web UI. It makes images, video with sound, music, voices and 3D models on **your own GPU**, through a ComfyUI server you run yourself. There are no cloud APIs, no credits and no uploads to anyone else.
 
 ![The Generative page with a few finished images](docs/screenshots/studio.png)

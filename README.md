@@ -17,6 +17,10 @@ from upstream:
 - `dsh.compatibility.dsh` is `0.2.3-alpha.3`.
 - The state directory defaults to the harness home (`$DSH_HOME/generative`),
   not `$HOME/.dsh/generative`: a dsh service user's HOME is not writable.
+- Every seed, random or typed, stays within 0 to 4294967295: the SeedVR2 upscaler node
+  refuses anything larger, and upstream drew random seeds from a 48-bit range, so the
+  upscale tools failed their validation nearly every time. A typed seed outside the range
+  is refused by name before anything reaches ComfyUI.
 - The video UNETs can be loaded as Q4 GGUF. With `GENERATIVE_VIDEO_UNET=gguf` the host
   half rewrites the H3 video graphs to ComfyUI-GGUF's `UnetLoaderGGUF`: the int8 files
   upstream ships are 20-21 GB, the Q4 GGUF variants of the same pruned models are

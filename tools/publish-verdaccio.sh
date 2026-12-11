@@ -10,7 +10,13 @@
 #   - the version is not in the registry yet: it is immutable there, a broken
 #     version is removed from `latest`, never overwritten
 #
-# usage: tools/publish-verdaccio.sh [--dry-run]
+# usage: tools/publish-verdaccio.sh [--dry-run] [--tag TAG]
+# The proofs run on the exact tarball that is uploaded (never on the working
+# tree after a dry run): `npm pack` writes it, the proof reads it, `npm
+# publish <tarball>` sends it. Every version we ship is a prerelease
+# (`0.1.1-rc.1`), and npm refuses to publish one without an explicit tag:
+# --tag names the dist-tag, `latest` by default, the channel the profile
+# pins resolve against.
 # The token is read by npm from ~/.npmrc (//npm.lhst.net/:_authToken=...).
 # This script never prints it and never takes it from an argument.
 set -euo pipefail
@@ -19,7 +25,15 @@ REGISTRY="https://npm.lhst.net"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$HERE"
 DRY_RUN=0
-[ "${1:-}" = "--dry-run" ] && DRY_RUN=1
+TAG="latest"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY_RUN=1 ;;
+    --tag) [ $# -ge 2 ] || fail "--tag needs a value"; TAG="$2"; shift ;;
+    *) fail "unknown argument $1" ;;
+  esac
+  shift
+done
 
 fail() { echo "FATAL: $*" >&2; exit 1; }
 
@@ -31,7 +45,11 @@ echo "== publish $NAME@$VERSION -> $REGISTRY ($([ "$DRY_RUN" = 1 ] && echo dry-r
 COMMIT="$(git rev-parse HEAD)"
 grep -q "^//npm.lhst.net/:_authToken=" "$HOME/.npmrc" || fail "no //npm.lhst.net/:_authToken line in ~/.npmrc"
 
-PACK="$(npm pack --dry-run --json 2>/dev/null)"
+# The tarball is written next to nothing else and removed before the exit.
+PACK_JSON="$(npm pack --json --pack-destination "$HERE" 2>/dev/null)"
+PACK="$PACK_JSON"
+TARBALL="$(printf '%s' "$PACK_JSON" | node -e 'const raw = JSON.parse(process.argv[1]); const p = Array.isArray(raw) ? raw[0] : Object.values(raw)[0]; console.log(p.filename);' "$PACK_JSON")"
+trap 'rm -f "$HERE/$TARBALL"' EXIT
 printf '%s' "$PACK" | node -e '
 // npm 10 prints an array; npm 12 prints an object keyed by package name.
 const raw = JSON.parse(process.argv[1]);
@@ -73,7 +91,7 @@ fi
 BRANCH="$(git symbolic-ref --short HEAD)"
 [ "$BRANCH" = "main" ] || fail "publish from main only (now on $BRANCH)"
 
-npm publish --registry "$REGISTRY"
+npm publish "$HERE/$TARBALL" --registry "$REGISTRY" --tag "$TAG"
 PUBLISHED="$(npm view "$NAME@$VERSION" version --registry "$REGISTRY" | tail -1)"
 [ "$PUBLISHED" = "$VERSION" ] || fail "read-back mismatch: the registry says '$PUBLISHED'"
 echo "DONE: published $NAME@$VERSION from commit $COMMIT"

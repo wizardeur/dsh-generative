@@ -15,8 +15,15 @@ from upstream:
   plugin applies; behind a reverse proxy that preserves `Host`, every request
   then answered 403.
 - `dsh.compatibility.dsh` is `0.2.3-alpha.3`.
-- `tests/test-host.mjs` covers the request fence on a fake context (`npm test`),
-  and `tools/publish-verdaccio.sh` publishes with pack proofs.
+- The state directory defaults to the harness home (`$DSH_HOME/generative`),
+  not `$HOME/.dsh/generative`: a dsh service user's HOME is not writable.
+- The prompt enhancer names its model. Its request carries `model`: the choice
+  made on the page, else `GENERATIVE_LLM_MODEL` (or `llmModel` in
+  `config.json`), else no field. `GET /generative/api/models` lists what the
+  model server offers, for the selector next to Enhance.
+- `tests/` covers the request fence, the state directory and the enhancer's
+  model choice on fakes (`npm test`), and `tools/publish-verdaccio.sh`
+  publishes with pack proofs.
 
 Everything else is upstream's code, so upstream fixes merge as usual. In the
 dsh-nerve profile the package is pinned in `infra/deploy-app.sh` and mounted
@@ -99,6 +106,7 @@ Create `~/.dsh/generative/config.json`:
 |---|---|---|---|
 | `comfyUrl` | `COMFY_URL` | `http://127.0.0.1:8188` | Your ComfyUI server |
 | `llmUrl` | `GENERATIVE_LLM_URL` | `http://127.0.0.1:8080/v1` | LLM used by Enhance (`/chat/completions`) |
+| `llmModel` | `GENERATIVE_LLM_MODEL` | *(empty: the server's own model)* | Model Enhance asks for; the selector next to Enhance overrides it per request |
 | `outDir` | `GENERATIVE_OUT_DIR` | `~/.dsh/generative/outputs` | Where finished files are copied, one folder per day |
 | `skillsDir` | `GENERATIVE_SKILLS_DIR` | *(empty: use the bundled workflows)* | Advanced: read `<skill>/workflows/*.api.json` from your own folder instead |
 | | `GENERATIVE_STATE_DIR` | `~/.dsh/generative` | Job list, uploads and this config file |

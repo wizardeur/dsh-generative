@@ -1,6 +1,6 @@
 {
   "name": "@nerve/dsh-generative",
-  "version": "0.1.1-rc.2",
+  "version": "0.1.1-rc.3",
   "description": "Generative studio for the dsh web UI: images, video, music, voice and 3D from your own ComfyUI server (local GPU), in a Higgsfield-style page.",
   "type": "module",
   "main": "./lib/index.js",
@@ -18,7 +18,7 @@
     "docs/screenshots"
   ],
   "scripts": {
-    "test": "node tests/test-host.mjs && node tests/test-state-dir.mjs"
+    "test": "node tests/test-host.mjs && node tests/test-state-dir.mjs && node tests/test-enhance.mjs"
   },
   "publishConfig": {
     "registry": "https://npm.lhst.net",

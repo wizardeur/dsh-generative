@@ -21,6 +21,12 @@ from upstream:
   refuses anything larger, and upstream drew random seeds from a 48-bit range, so the
   upscale tools failed their validation nearly every time. A typed seed outside the range
   is refused by name before anything reaches ComfyUI.
+- The local voice tool (Kokoro) runs the way a dsh host needs it to. `uv` is looked up under
+  the service account's `~/.local/bin`, then the harness home's, then `PATH`; the voice process
+  gets its own writable HOME under the state directory (`kokoro-home`: uv's cache, the Python
+  environment and the model files live there); the script runs from its committed lock
+  (`scripts/kokoro_tts.py.lock`, `--frozen`), its two dependencies are pinned, and the model
+  files are checked against a sha256 before use. A missing `uv` is named in the job's error.
 - The video UNETs can be loaded as Q4 GGUF. With `GENERATIVE_VIDEO_UNET=gguf` the host
   half rewrites the H3 video graphs to ComfyUI-GGUF's `UnetLoaderGGUF`: the int8 files
   upstream ships are 20-21 GB, the Q4 GGUF variants of the same pruned models are
@@ -31,8 +37,8 @@ from upstream:
   `config.json`), else no field. `GET /generative/api/models` lists what the
   model server offers, for the selector next to Enhance.
 - `tests/` covers the request fence, the state directory, the enhancer's model
-  choice and the video UNET rewrite on fakes (`npm test`), and `tools/publish-verdaccio.sh`
-  publishes with pack proofs.
+  choice, the video UNET rewrite, the seed ceiling and the voice tool on fakes (`npm test`),
+  and `tools/publish-verdaccio.sh` publishes with pack proofs.
 
 Everything else is upstream's code, so upstream fixes merge as usual. In the
 dsh-nerve profile the package is pinned in `infra/deploy-app.sh` and mounted

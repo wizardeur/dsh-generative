@@ -17,12 +17,17 @@ from upstream:
 - `dsh.compatibility.dsh` is `0.2.3-alpha.3`.
 - The state directory defaults to the harness home (`$DSH_HOME/generative`),
   not `$HOME/.dsh/generative`: a dsh service user's HOME is not writable.
+- The video UNETs can be loaded as Q4 GGUF. With `GENERATIVE_VIDEO_UNET=gguf` the host
+  half rewrites the H3 video graphs to ComfyUI-GGUF's `UnetLoaderGGUF`: the int8 files
+  upstream ships are 20-21 GB, the Q4 GGUF variants of the same pruned models are
+  10.6-12.7 GB and fit a 16 GB card. One node pack then serves every video tool.
+  Without the setting the graphs go unchanged.
 - The prompt enhancer names its model. Its request carries `model`: the choice
   made on the page, else `GENERATIVE_LLM_MODEL` (or `llmModel` in
   `config.json`), else no field. `GET /generative/api/models` lists what the
   model server offers, for the selector next to Enhance.
-- `tests/` covers the request fence, the state directory and the enhancer's
-  model choice on fakes (`npm test`), and `tools/publish-verdaccio.sh`
+- `tests/` covers the request fence, the state directory, the enhancer's model
+  choice and the video UNET rewrite on fakes (`npm test`), and `tools/publish-verdaccio.sh`
   publishes with pack proofs.
 
 Everything else is upstream's code, so upstream fixes merge as usual. In the
@@ -107,6 +112,7 @@ Create `~/.dsh/generative/config.json`:
 | `comfyUrl` | `COMFY_URL` | `http://127.0.0.1:8188` | Your ComfyUI server |
 | `llmUrl` | `GENERATIVE_LLM_URL` | `http://127.0.0.1:8080/v1` | LLM used by Enhance (`/chat/completions`) |
 | `llmModel` | `GENERATIVE_LLM_MODEL` | *(empty: the server's own model)* | Model Enhance asks for; the selector next to Enhance overrides it per request |
+| `videoUnet` | `GENERATIVE_VIDEO_UNET` | *(empty: upstream's loaders)* | `gguf` loads the video UNETs as Q4 GGUF through ComfyUI-GGUF (a 16 GB card) |
 | `outDir` | `GENERATIVE_OUT_DIR` | `~/.dsh/generative/outputs` | Where finished files are copied, one folder per day |
 | `skillsDir` | `GENERATIVE_SKILLS_DIR` | *(empty: use the bundled workflows)* | Advanced: read `<skill>/workflows/*.api.json` from your own folder instead |
 | | `GENERATIVE_STATE_DIR` | `~/.dsh/generative` | Job list, uploads and this config file |

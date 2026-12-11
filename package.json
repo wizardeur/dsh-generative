@@ -18,7 +18,7 @@
     "docs/screenshots"
   ],
   "scripts": {
-    "test": "node tests/test-host.mjs && node tests/test-state-dir.mjs && node tests/test-enhance.mjs && node tests/test-enhance-timeout.mjs"
+"test": "node tests/test-host.mjs && node tests/test-state-dir.mjs && node tests/test-enhance.mjs && node tests/test-enhance-timeout.mjs && node tests/test-video-unet.mjs"
   },
   "publishConfig": {
     "registry": "https://npm.lhst.net",

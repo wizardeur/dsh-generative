@@ -1,5 +1,13 @@
 # dsh-generative
 
+> **This is the `@nerve` fork.** Upstream is
+> [`Aletech-Solutions/dsh-generative`](https://github.com/Aletech-Solutions/dsh-generative),
+> forked at commit [`5f10c62`](https://github.com/Aletech-Solutions/dsh-generative/commit/5f10c62c27de941914c495ffc57d14ac83fd961d)
+> ("dsh-generative: local-GPU generative studio for dsh web") and published to our
+> registry as `@nerve/dsh-generative`. The MIT license and its copyright line are
+> unchanged. See [Fork changes](#fork-changes) for the complete, deliberately small
+> list of differences from upstream, so an upstream fix can still be merged.
+
 A generative studio page for the [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) web UI. It makes images, video with sound, music, voices and 3D models on **your own GPU**, through a ComfyUI server you run yourself. There are no cloud APIs, no credits and no uploads to anyone else.
 
 ![The Generative page with a few finished images](docs/screenshots/studio.png)
@@ -53,10 +61,15 @@ You only need the models for the tools you use. A tool whose models are missing 
 
 ## 1. Install the plugin
 
+This fork is published to our registry, so it is installed as a normal dependency
+rather than a `link:` into a checkout:
+
 ```sh
-git clone https://github.com/Aletech-Solutions/dsh-generative.git
-dsh plugin --profile web add link:$PWD/dsh-generative
+dsh plugin --profile web add @nerve/dsh-generative --registry https://npm.lhst.net
 ```
+
+Upstream's own install instructions (`git clone` + `link:`) still work against the
+fork's checkout if you want to develop on it.
 
 Restart `dsh web`. **Generative** shows up in the sidebar, below Automation tasks.
 
@@ -243,6 +256,33 @@ The routes only answer requests from loopback hosts and the same origin, like ds
 - **Out of memory on video**: close other GPU apps and try a shorter duration or a smaller aspect ratio. H3 needs the full 16 GB.
 - **Kokoro fails**: install `uv`, then check it can reach GitHub once to download the model.
 - **A tool stopped working after you edited a workflow**: the node ids changed. Put them back or update `build()` in `lib/tools.js`.
+
+## Fork changes
+
+Everything below is the complete set of differences from upstream at `5f10c62`.
+Upstream's shape is preserved: plain JavaScript, no build step.
+
+1. **Package renamed** `@local/dsh-generative` -> `@nerve/dsh-generative` in
+   `package.json`, the client module id in `lib/client.js`, and the bundle patch
+   name in `cordis.patch.yml`. Nothing else in those files changed.
+2. **Ported to harness `0.2.3-alpha.3`.** The host half read the trusted-host
+   allowlist from the `webRuntime` service, which harness `0.2.1-alpha.1` replaced
+   with `webStartup` (`dsh-web-app/lib/startup.js`). On a current harness the old
+   read returned `undefined`, `?? []` turned that into an empty allowlist, and every
+   request to `/generative` was refused with `403`, which is indistinguishable from
+   a permission decision. `trustedHostsOf()` now reads `webStartup` first and falls
+   back to `webRuntime` for older harnesses, and it is evaluated **per request**
+   rather than once in `apply`, because the service may be provided after this
+   plugin applies.
+3. `package.json` `dsh.compatibility.dsh` records the pin this fork was ported and
+   verified against (`0.2.3-alpha.3`), replacing upstream's support floor.
+
+The client half needed no port: its `inject` list (`slots`, `locale`,
+`uiWorkspace`), its slot ids (`main`, `sidebar.panellist`) and its only module
+`require` (`react`) all exist unchanged on `0.2.3-alpha.3`.
+
+State paths stay where upstream put them: environment variables and
+`~/.dsh/generative/config.json` (see section 2), not in cordis config.
 
 ## License
 

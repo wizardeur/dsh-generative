@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-generative",
+  "name": "@nerve/dsh-generative",
   "version": "0.1.0",
   "description": "Generative studio for the dsh web UI: images, video, music, voice and 3D from your own ComfyUI server (local GPU), in a Higgsfield-style page.",
   "type": "module",
@@ -40,7 +40,7 @@
       "platform": "web"
     },
     "compatibility": {
-      "dsh": "0.2.0-rc.2",
+      "dsh": "0.2.3-alpha.3",
       "profiles": [
         "web"
       ]

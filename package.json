@@ -1,6 +1,6 @@
 {
-  "name": "@local/dsh-generative",
-  "version": "0.1.0",
+  "name": "@nerve/dsh-generative",
+  "version": "0.1.1-rc.1",
   "description": "Generative studio for the dsh web UI: images, video, music, voice and 3D from your own ComfyUI server (local GPU), in a Higgsfield-style page.",
   "type": "module",
   "main": "./lib/index.js",
@@ -17,6 +17,13 @@
     "README.md",
     "docs/screenshots"
   ],
+  "scripts": {
+    "test": "node tests/test-host.mjs"
+  },
+  "publishConfig": {
+    "registry": "https://npm.lhst.net",
+    "access": "restricted"
+  },
   "license": "MIT",
   "keywords": [
     "deepseek-harness",
@@ -25,6 +32,10 @@
     "comfyui",
     "generative"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wizardeur/dsh-generative.git"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -40,7 +51,7 @@
       "platform": "web"
     },
     "compatibility": {
-      "dsh": "0.2.0-rc.2",
+      "dsh": "0.2.3-alpha.3",
       "profiles": [
         "web"
       ]

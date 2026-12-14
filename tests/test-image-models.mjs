@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+/**
+ * test-image-models - the two text-to-image tools that run on local weights.
+ *
+ * FLUX.2 [dev] has two passes: the Turbo LoRA on a short 8-step schedule, and the
+ * full 20-step dev pass with no LoRA. Ideogram 4 runs two UNETs (a conditional one
+ * for the prompt and an unconditional one for CFG), its own scheduler and a
+ * text-encoder type of its own. A wrong node id here writes a prompt into a node
+ * that has no such input and ComfyUI rejects the whole graph.
+ *
+ * usage: node tests/test-image-models.mjs   (exit 0 all legs green, 1 named failure)
+ */
+import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const SCRATCH = join(HERE, '.scratch', `image-models-${process.pid}`)
+process.env.GENERATIVE_STATE_DIR = SCRATCH
+process.env.COMFY_URL = 'http://127.0.0.1:9'
+process.env.GENERATIVE_LLM_URL = 'http://127.0.0.1:9/v1'
+mkdirSync(SCRATCH, { recursive: true })
+
+let failures = 0
+const want = (cond, msg) => { if (cond) return; failures += 1; console.log(`MISMATCH ${msg}`) }
+
+/** A fresh copy of a bundled workflow, the way the host half loads it. */
+const load = (rel) => {
+  const [skill, , file] = rel.split('/')
+  return JSON.parse(readFileSync(join(HERE, '..', 'workflows', skill, file), 'utf8'))
+}
+
+const { toolById } = await import('../lib/tools.js')
+const input = (params) => ({ prompt: 'a red fox in snow', params: { aspect: '16:9', style: 'none', ...params }, refs: [] })
+
+/** The graph as the host half submits it: the bundled file with the plan's writes applied. */
+const applied = (plan) => {
+  const graph = load(plan.workflow)
+  for (const [id, key, value] of plan.set) {
+    if (graph[id] === undefined) continue
+    graph[id].inputs[key] = value
+  }
+  return graph
+}
+
+// Every node id and input a tool sets must exist in the graph it names.
+const writesResolve = (label, plan) => {
+  const graph = load(plan.workflow)
+  for (const [id, key] of plan.set) {
+    want(graph[id] !== undefined, `${label}: node ${id} exists in ${plan.workflow}`)
+    if (graph[id] === undefined) continue
+    want(Object.hasOwn(graph[id].inputs, key), `${label}: node ${id} (${graph[id].class_type}) has input '${key}'`)
+  }
+}
+
+// FLUX.2: turbo picks the LoRA graph, quality picks the plain one; size and seed land on the loaders of that graph.
+{
+  const tool = toolById('flux2')
+  const turbo = tool.build(input({ mode: 'turbo', seed: 7 }))
+  const quality = tool.build(input({ mode: 'quality', seed: 7 }))
+  want(turbo.workflow === 'flux2/workflows/t2i_turbo.api.json', `flux2 turbo -> turbo graph (got ${turbo.workflow})`)
+  want(quality.workflow === 'flux2/workflows/t2i_quality.api.json', `flux2 quality -> quality graph (got ${quality.workflow})`)
+  want(load(turbo.workflow)['2'].class_type === 'LoraLoaderModelOnly', 'flux2 turbo graph carries the Turbo LoRA node')
+  want(!Object.values(load(quality.workflow)).some((n) => n.class_type === 'LoraLoaderModelOnly'), 'flux2 quality graph has no LoRA')
+  const t = applied(turbo)
+  const q = applied(quality)
+  want(t['9'].inputs.width === 1344 && t['11'].inputs.height === 768, `flux2 turbo: 16:9 lands on the scheduler and the latent (got ${t['9'].inputs.width}x${t['11'].inputs.height})`)
+  want(q['8'].inputs.width === 1344 && q['10'].inputs.height === 768, `flux2 quality: 16:9 lands on the scheduler and the latent (got ${q['8'].inputs.width}x${q['10'].inputs.height})`)
+  want(t['10'].inputs.noise_seed === 7 && q['9'].inputs.noise_seed === 7, 'flux2: the typed seed lands on the noise node of either graph')
+  want(t['4'].inputs.text === 'a red fox in snow' && q['4'].inputs.text === 'a red fox in snow', 'flux2: the prompt lands on the text encoder node')
+  writesResolve('flux2 turbo', turbo)
+  writesResolve('flux2 quality', quality)
+}
+
+// Ideogram 4: prompt, size and seed, against the two-UNET graph.
+{
+  const plan = toolById('ideogram4').build(input({ seed: 7 }))
+  const graph = applied(plan)
+  want(plan.workflow === 'ideogram4/workflows/t2i.api.json', `ideogram4 -> its graph (got ${plan.workflow})`)
+  want(graph['1'].inputs.unet_name === 'ideogram4_int8_convrot.safetensors', 'ideogram4: conditional UNET is node 1')
+  want(graph['2'].inputs.unet_name === 'ideogram4_unconditional_int8_convrot.safetensors', 'ideogram4: unconditional UNET is node 2')
+  want(graph['7'].class_type === 'DualModelGuider' && graph['7'].inputs.model_negative?.[0] === '2', 'ideogram4: the guider takes the unconditional model for the negative pass')
+  want(graph['3'].inputs.type === 'ideogram4', 'ideogram4: the text encoder loads with type ideogram4')
+  want(graph['9'].class_type === 'Ideogram4Scheduler' && graph['9'].inputs.mu === 0.0, 'ideogram4: its own scheduler with the v4 mu')
+  want(graph['5'].inputs.text === 'a red fox in snow', 'ideogram4: the prompt lands on the text encoder node')
+  want(graph['9'].inputs.width === 1344 && graph['11'].inputs.height === 768, `ideogram4: 16:9 lands on the scheduler and the latent (got ${graph['9'].inputs.width}x${graph['11'].inputs.height})`)
+  want(graph['10'].inputs.noise_seed === 7, 'ideogram4: the typed seed lands on the noise node')
+  writesResolve('ideogram4', plan)
+}
+
+rmSync(SCRATCH, { recursive: true, force: true })
+if (failures > 0) {
+  console.log(`FAILED ${failures}`)
+  process.exit(1)
+}
+console.log('OK')

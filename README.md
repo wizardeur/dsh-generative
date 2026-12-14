@@ -196,6 +196,22 @@ Put each file in the folder shown, under `ComfyUI/models/`. The quickest way to 
 | `vae` | `qwen_image_2.1_vae_bf16.safetensors` | 645 MB |
 | `loras` | optional: `qwen-image-2.1-consistency.safetensors` and any other LoRA named in `lib/tools.js` (`QWEN_LORAS`) | |
 
+**FLUX.2 [dev]** (`workflows/flux2/`)
+| Folder | File | Size |
+|---|---|---|
+| `diffusion_models` | `flux2_dev_fp8mixed.safetensors` | 33 GB |
+| `text_encoders` | `mistral_3_small_flux2_fp8.safetensors` (the bf16 file is 33 GB; fp4 needs Blackwell) | 17 GB |
+| `vae` | `flux2-vae.safetensors` | 321 MB |
+| `loras` | `Flux_2-Turbo-LoRA_comfyui.safetensors` (Turbo pass only) | 2.6 GB |
+
+**Ideogram 4** (`workflows/ideogram4/`)
+| Folder | File | Size |
+|---|---|---|
+| `diffusion_models` | `ideogram4_int8_convrot.safetensors` | 8.9 GB |
+| `diffusion_models` | `ideogram4_unconditional_int8_convrot.safetensors` (the CFG pass) | 8.9 GB |
+| `text_encoders` | `qwen3vl_8b_fp8_scaled.safetensors` | 9.9 GB |
+| `vae` | `flux2-vae.safetensors` (shared with FLUX.2) | 321 MB |
+
 **Upscale image / video** (`workflows/seedvr2-upscale/`)
 | Folder | File | Size |
 |---|---|---|

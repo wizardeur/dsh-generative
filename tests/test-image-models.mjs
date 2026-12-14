@@ -85,6 +85,18 @@ const writesResolve = (label, plan) => {
   want(graph['6'].class_type === 'FluxGuidance' && graph['8'].inputs.positive?.[0] === '6', 'ideogram4: the positive pass goes through FluxGuidance')
   want(graph['3'].inputs.type === 'ideogram4', 'ideogram4: the text encoder loads with type ideogram4')
   want(graph['9'].class_type === 'Ideogram4Scheduler' && graph['9'].inputs.mu === 0.0, 'ideogram4: its own scheduler with the v4 mu')
+  // The conditional model goes through the grey-screen bypass LoRA at a negative strength; the
+  // unconditional branch keeps the raw model (patching it is a no-op, Comfy-Org issue #14521).
+  want(graph['16'].class_type === 'LoraLoaderModelOnly' && graph['16'].inputs.strength_model === -0.5, 'ideogram4: the bypass LoRA loads at -0.5')
+  want(graph['8'].inputs.model?.[0] === '16' && graph['8'].inputs.model_negative?.[0] === '2', 'ideogram4: only the positive pass is patched')
+  {
+    // The form sends every field's default; a caller that omits aspect still gets the tool's own default.
+    const field = toolById('ideogram4').fields.find((f) => f.key === 'aspect')
+    want(field.default === '9:16', `ideogram4: the aspect field defaults to 9:16 (got ${field.default})`)
+    const bare = toolById('ideogram4').build({ prompt: 'a red fox in snow', params: { aspect: field.default, style: 'none', seed: 7 }, refs: [] })
+    const size = applied(bare)['9'].inputs
+    want(size.width === 768 && size.height === 1344, `ideogram4: the default aspect renders 768x1344 (got ${size.width}x${size.height})`)
+  }
   // Ideogram 4 reads a JSON caption, and the per-field kind decides whether text renders: one brief
   // spread over background + element became a full-canvas block of jumbled letters on 2 of 6 seeds
   // (measured 2026-12-14).

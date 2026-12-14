@@ -47,10 +47,15 @@
     "inputs": { "conditioning": ["5", 0] },
     "_meta": { "title": "Empty Negative" }
   },
+  "16": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": { "lora_name": "ideogram4_gray_screen_bypass.safetensors", "strength_model": -0.5, "model": ["1", 0] },
+    "_meta": { "title": "Gray screen bypass" }
+  },
   "8": {
     "class_type": "DualModelGuider",
     "inputs": {
-      "model": ["1", 0],
+      "model": ["16", 0],
       "positive": ["6", 0],
       "cfg": 7.0,
       "model_negative": ["2", 0],

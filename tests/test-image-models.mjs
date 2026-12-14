@@ -30,7 +30,7 @@ const load = (rel) => {
   return JSON.parse(readFileSync(join(HERE, '..', 'workflows', skill, file), 'utf8'))
 }
 
-const { toolById } = await import('../lib/tools.js')
+const { toolById, ideogramCaption } = await import('../lib/tools.js')
 const input = (params) => ({ prompt: 'a red fox in snow', params: { aspect: '16:9', style: 'none', ...params }, refs: [] })
 
 /** The graph as the host half submits it: the bundled file with the plan's writes applied. */
@@ -85,9 +85,29 @@ const writesResolve = (label, plan) => {
   want(graph['6'].class_type === 'FluxGuidance' && graph['8'].inputs.positive?.[0] === '6', 'ideogram4: the positive pass goes through FluxGuidance')
   want(graph['3'].inputs.type === 'ideogram4', 'ideogram4: the text encoder loads with type ideogram4')
   want(graph['9'].class_type === 'Ideogram4Scheduler' && graph['9'].inputs.mu === 0.0, 'ideogram4: its own scheduler with the v4 mu')
-  want(graph['5'].inputs.text === 'a red fox in snow', 'ideogram4: the prompt lands on the text encoder node')
+  // Ideogram 4 reads a JSON caption, and the per-field kind decides whether text renders: one brief
+  // spread over background + element became a full-canvas block of jumbled letters on 2 of 6 seeds
+  // (measured 2026-12-14).
+  const text = JSON.parse(graph['5'].inputs.text)
+  want(text.high_level_description === 'a red fox in snow', 'ideogram4: the prompt lands on the text encoder node')
+  for (const key of ['high_level_description', 'style_description', 'compositional_deconstruction']) {
+    want(text[key] !== undefined, `ideogram4: the caption carries '${key}' (got ${Object.keys(text).join(', ')})`)
+  }
+  for (const key of ['aesthetics', 'lighting', 'medium']) {
+    want(typeof text.style_description?.[key] === 'string' && text.style_description[key] !== '', `ideogram4: style_description.${key} is set`)
+  }
   want(graph['9'].inputs.width === 1344 && graph['11'].inputs.height === 768, `ideogram4: 16:9 lands on the scheduler and the latent (got ${graph['9'].inputs.width}x${graph['11'].inputs.height})`)
   want(graph['10'].inputs.noise_seed === 7, 'ideogram4: the typed seed lands on the noise node')
+  const quoted = JSON.parse(ideogramCaption('A poster for the Dolomites, "ALTO ADIGE" in bold slab type, warm cream palette'))
+  const elements = quoted.compositional_deconstruction.elements
+  want(elements[0]?.type === 'text' && elements[0].text === 'ALTO ADIGE', 'ideogram4: quoted words become the text element')
+  want(!quoted.compositional_deconstruction.background.includes('ALTO ADIGE'), 'ideogram4: the text element is not repeated in the scene description')
+  want(elements.length === 2 && elements[1].type === 'obj', 'ideogram4: the brief is one scene object, not a copy of the prompt in the background')
+  const caps = JSON.parse(ideogramCaption('A vintage travel poster for the Dolomites, the words ALTO ADIGE across the top')).compositional_deconstruction.elements
+  want(caps[0]?.type === 'text' && caps[0].text === 'ALTO ADIGE', 'ideogram4: unquoted caps become the headline when the prompt asks for words')
+  const noCaps = JSON.parse(ideogramCaption('A poster in the style of NEW YORK street photography')).compositional_deconstruction.elements
+  want(noCaps.every((e) => e.type !== 'text'), 'ideogram4: caps that are not asked for are not typeset')
+  want(JSON.parse(ideogramCaption('a photo of a fox', 'photorealistic')).style_description.medium === 'photograph', 'ideogram4: a photo prompt asks for the photograph medium')
   writesResolve('ideogram4', plan)
 }
 

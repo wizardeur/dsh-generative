@@ -79,7 +79,10 @@ const writesResolve = (label, plan) => {
   want(plan.workflow === 'ideogram4/workflows/t2i.api.json', `ideogram4 -> its graph (got ${plan.workflow})`)
   want(graph['1'].inputs.unet_name === 'ideogram4_int8_convrot.safetensors', 'ideogram4: conditional UNET is node 1')
   want(graph['2'].inputs.unet_name === 'ideogram4_unconditional_int8_convrot.safetensors', 'ideogram4: unconditional UNET is node 2')
-  want(graph['7'].class_type === 'DualModelGuider' && graph['7'].inputs.model_negative?.[0] === '2', 'ideogram4: the guider takes the unconditional model for the negative pass')
+  want(graph['8'].class_type === 'DualModelGuider' && graph['8'].inputs.model_negative?.[0] === '2', 'ideogram4: the guider takes the unconditional model for the negative pass')
+  // A zeroed-out conditioning (no FluxGuidance) came out as a uniform grey frame: the positive pass
+  // has to carry FluxGuidance, the way the ComfyUI template wires the model.
+  want(graph['6'].class_type === 'FluxGuidance' && graph['8'].inputs.positive?.[0] === '6', 'ideogram4: the positive pass goes through FluxGuidance')
   want(graph['3'].inputs.type === 'ideogram4', 'ideogram4: the text encoder loads with type ideogram4')
   want(graph['9'].class_type === 'Ideogram4Scheduler' && graph['9'].inputs.mu === 0.0, 'ideogram4: its own scheduler with the v4 mu')
   want(graph['5'].inputs.text === 'a red fox in snow', 'ideogram4: the prompt lands on the text encoder node')
